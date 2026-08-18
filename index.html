@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOQ Studio — ระบบจัดการบัญชีปริมาณงานก่อสร้าง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --paper:#E7EDF1;
+  --surface:#FFFFFF;
+  --surface-2:#F5F8FA;
+  --ink:#16212D;
+  --ink-2:#4A5C6D;
+  --muted:#8395A4;
+  --line:#D6DFE5;
+  --line-strong:#B7C5CF;
+  --steel:#345574;
+  --steel-dk:#233F58;
+  --steel-lt:#EAF0F5;
+  --amber:#E79A0C;
+  --amber-dk:#BE7C07;
+  --amber-lt:#FBF0D9;
+  --green:#2C7A57;
+  --green-lt:#E4F1EB;
+  --red:#BE3A2B;
+  --red-lt:#F8E4E1;
+  --c1:#345574;--c2:#E79A0C;--c3:#2E8B8B;--c4:#C4633B;--c5:#6B8F5E;--c6:#7A5C8E;--c7:#5B7186;
+  --shadow-sm:0 1px 2px rgba(20,33,45,.06),0 1px 3px rgba(20,33,45,.05);
+  --shadow-md:0 4px 12px rgba(20,33,45,.08),0 2px 4px rgba(20,33,45,.05);
+  --shadow-lg:0 12px 32px rgba(20,33,45,.16),0 4px 8px rgba(20,33,45,.08);
+  --r:10px;--r-sm:7px;--r-lg:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'IBM Plex Sans Thai',system-ui,sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.5;
+  font-size:14px;
+  min-height:100vh;
+  overflow-x:clip;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);min-width:0}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:6px;border:2px solid var(--paper)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ===== HEADER ===== */
+.topbar{position:sticky;top:0;z-index:40}
+.appbar{
+  background:var(--steel-dk);
+  color:#fff;
+  background-image:
+    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:26px 26px;
+  border-bottom:2px solid var(--amber);
+}
+.appbar-inner{max-width:1360px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px;height:60px}
+.brand{display:flex;align-items:center;gap:11px;flex-shrink:0}
+.logo-mark{
+  width:34px;height:34px;border-radius:8px;flex-shrink:0;
+  background:var(--amber);
+  display:grid;place-items:center;
+  font-family:'Chakra Petch';font-weight:700;font-size:17px;color:var(--steel-dk);
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);
+}
+.brand-txt{line-height:1.1}
+.brand-txt h1{font-family:'Chakra Petch';font-weight:600;font-size:16px;letter-spacing:.3px}
+.brand-txt span{font-size:10.5px;color:#9FB4C6;letter-spacing:1.5px;text-transform:uppercase;font-weight:500}
+.appbar-project{
+  margin-left:6px;display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  padding:6px 12px;border-radius:8px;min-width:0;flex:1;max-width:360px;
+}
+.appbar-project label{font-size:10px;color:#9FB4C6;text-transform:uppercase;letter-spacing:1px;flex-shrink:0}
+.appbar-project input{
+  background:none;border:none;color:#fff;font-weight:600;font-size:14px;
+  width:100%;min-width:0;outline:none;font-family:'Chakra Petch';
+}
+.appbar-project input::placeholder{color:#7f97ab}
+.appbar-actions{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+.btn-ghost-light{
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);
+  color:#DCE6EE;padding:8px 13px;border-radius:8px;font-size:13px;font-weight:500;
+  display:inline-flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap;
+}
+.btn-ghost-light:hover{background:rgba(255,255,255,.16)}
+
+/* ===== TABS ===== */
+.tabbar{background:var(--surface);border-bottom:1px solid var(--line)}
+.tabbar-inner{max-width:1360px;margin:0 auto;padding:0 20px;display:flex;gap:4px}
+.tab{
+  padding:13px 18px;font-size:14px;font-weight:600;color:var(--ink-2);
+  border-bottom:2.5px solid transparent;transition:.15s;display:inline-flex;align-items:center;gap:8px;
+  font-family:'Chakra Petch';letter-spacing:.2px;
+}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--steel);border-bottom-color:var(--amber)}
+.tab .tnum{
+  font-family:'IBM Plex Mono';font-size:11px;background:var(--steel-lt);color:var(--steel);
+  padding:1px 6px;border-radius:20px;font-weight:600;
+}
+.tab.active .tnum{background:var(--amber-lt);color:var(--amber-dk)}
+
+/* ===== LAYOUT ===== */
+.wrap{max-width:1360px;margin:0 auto;padding:22px 20px 90px}
+.view{display:none;animation:fade .3s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.section-eyebrow{
+  font-family:'IBM Plex Mono';font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:8px;
+}
+.section-eyebrow::before{content:"";width:22px;height:2px;background:var(--amber)}
+.section-title{font-family:'Chakra Petch';font-size:22px;font-weight:600;margin-bottom:2px}
+.section-sub{color:var(--ink-2);font-size:13.5px;margin-bottom:20px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+
+/* ===== DATA ENTRY ===== */
+.entry-grid{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+.entry-grid>*{min-width:0}
+.entry-form{padding:20px}
+.entry-form h3{font-family:'Chakra Petch';font-size:15px;margin-bottom:2px}
+.entry-form .hint{font-size:12px;color:var(--muted);margin-bottom:16px}
+.field{margin-bottom:14px;min-width:0}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+.field label .req{color:var(--red)}
+.field input,.field select{
+  width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:var(--r-sm);
+  background:var(--surface-2);transition:.15s;outline:none;
+}
+.field input:focus,.field select:focus{border-color:var(--steel);background:#fff;box-shadow:0 0 0 3px rgba(52,85,116,.12)}
+.field input.mono{text-align:right}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.calc-preview{
+  background:var(--steel-lt);border:1px dashed var(--steel);border-radius:var(--r-sm);
+  padding:11px 13px;margin:4px 0 16px;font-size:12.5px;
+}
+.calc-preview .row{display:flex;justify-content:space-between;color:var(--ink-2);padding:2px 0}
+.calc-preview .row.total{border-top:1px solid var(--line-strong);margin-top:5px;padding-top:6px;font-weight:700;color:var(--steel-dk);font-size:14px}
+.btn-primary{
+  width:100%;background:var(--amber);color:var(--steel-dk);font-weight:700;font-size:14.5px;
+  padding:12px;border-radius:var(--r-sm);transition:.15s;font-family:'Chakra Petch';letter-spacing:.3px;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn-primary:hover{background:var(--amber-dk);transform:translateY(-1px)}
+.btn-primary:active{transform:none}
+.btn-sec{
+  width:100%;margin-top:8px;background:var(--surface-2);color:var(--ink-2);font-weight:600;
+  padding:10px;border-radius:var(--r-sm);border:1px solid var(--line-strong);transition:.15s;
+}
+.btn-sec:hover{background:#fff;color:var(--ink)}
+
+/* ===== BOQ TABLE ===== */
+.table-toolbar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search-box{position:relative;flex:1;min-width:200px}
+.search-box input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface-2);outline:none}
+.search-box input:focus{border-color:var(--steel);background:#fff}
+.search-box svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.filter-sel{padding:8px 11px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface-2);outline:none;font-weight:500;color:var(--ink-2)}
+.table-scroll{overflow-x:auto;min-width:0;max-width:100%}
+table.boq{width:100%;border-collapse:collapse;min-width:900px;font-size:13px}
+table.boq thead th{
+  background:var(--steel-dk);color:#DCE6EE;font-family:'Chakra Petch';font-weight:500;font-size:11.5px;
+  letter-spacing:.4px;text-transform:uppercase;padding:11px 12px;text-align:left;position:sticky;top:0;
+  border-right:1px solid rgba(255,255,255,.07);white-space:nowrap;
+}
+table.boq thead th.num{text-align:right}
+table.boq thead th.ctr{text-align:center}
+.cat-row td{
+  background:var(--steel-lt);font-family:'Chakra Petch';font-weight:600;color:var(--steel-dk);
+  padding:9px 12px;font-size:13px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.cat-row .cat-badge{font-family:'IBM Plex Mono';font-size:10.5px;background:var(--steel);color:#fff;padding:2px 7px;border-radius:4px;margin-right:9px}
+.cat-row .cat-sum{float:right;font-family:'IBM Plex Mono';font-weight:600;color:var(--steel)}
+table.boq tbody td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.boq tbody tr.item:hover{background:var(--surface-2)}
+table.boq td.num{text-align:right;font-family:'IBM Plex Mono';font-variant-numeric:tabular-nums}
+table.boq td.ctr{text-align:center}
+table.boq td.desc{font-weight:500;max-width:280px}
+.unit-tag{font-size:11px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);padding:1px 7px;border-radius:5px}
+.td-total{font-weight:700;color:var(--steel-dk)}
+.row-actions{display:flex;gap:4px;justify-content:center}
+.icon-btn{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted);transition:.15s}
+.icon-btn:hover{background:var(--steel-lt);color:var(--steel)}
+.icon-btn.del:hover{background:var(--red-lt);color:var(--red)}
+.grand-foot td{padding:12px;background:var(--surface-2);border-top:2px solid var(--line-strong);font-weight:700}
+.grand-foot .lbl{font-family:'Chakra Petch';color:var(--ink)}
+.grand-foot .val{font-family:'IBM Plex Mono';text-align:right;color:var(--steel-dk);font-size:14px}
+
+.empty-state{padding:56px 20px;text-align:center;color:var(--muted)}
+.empty-state svg{margin-bottom:14px;opacity:.5}
+.empty-state h4{font-family:'Chakra Petch';color:var(--ink-2);font-size:16px;margin-bottom:5px}
+.empty-state p{font-size:13px;max-width:340px;margin:0 auto}
+
+/* factor bar */
+.factor-bar{display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid var(--line);background:var(--surface-2);flex-wrap:wrap}
+.factor-bar .fb-label{font-family:'Chakra Petch';font-weight:600;font-size:13px;color:var(--ink-2)}
+.factor-bar input{width:80px;padding:7px 10px;border:1px solid var(--line-strong);border-radius:6px;text-align:center;font-family:'IBM Plex Mono';font-weight:600;background:#fff;outline:none}
+.factor-bar input:focus{border-color:var(--steel)}
+.factor-bar .net{margin-left:auto;text-align:right}
+.factor-bar .net small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.factor-bar .net b{font-family:'IBM Plex Mono';font-size:22px;color:var(--steel-dk)}
+
+/* ===== DASHBOARD ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi{padding:18px 18px 16px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-14px;top:-14px;width:70px;height:70px;border-radius:50%;opacity:.09}
+.kpi.k1::after{background:var(--steel)}.kpi.k2::after{background:var(--amber)}.kpi.k3::after{background:var(--c3)}.kpi.k4::after{background:var(--c5)}
+.kpi .kpi-lbl{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.kpi .kpi-ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center}
+.kpi.k1 .kpi-ic{background:var(--steel-lt);color:var(--steel)}
+.kpi.k2 .kpi-ic{background:var(--amber-lt);color:var(--amber-dk)}
+.kpi.k3 .kpi-ic{background:#DFF0F0;color:var(--c3)}
+.kpi.k4 .kpi-ic{background:#E7F0E2;color:var(--c5)}
+.kpi .kpi-val{font-family:'IBM Plex Mono';font-size:26px;font-weight:600;color:var(--ink);line-height:1.1}
+.kpi .kpi-val .cur{font-size:14px;color:var(--muted);font-weight:400}
+.kpi .kpi-meta{font-size:12px;color:var(--ink-2);margin-top:5px}
+
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-card{padding:18px}
+.chart-card.wide{grid-column:1/-1}
+.chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.chart-head h3{font-family:'Chakra Petch';font-size:15px;font-weight:600}
+.chart-head .ch-eyebrow{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.chart-box{position:relative;height:280px}
+.chart-box.tall{height:340px}
+
+/* ===== AI ASSISTANT ===== */
+.ai-fab{
+  position:fixed;right:24px;bottom:24px;z-index:60;
+  width:60px;height:60px;border-radius:50%;
+  background:var(--steel-dk);color:#fff;
+  display:grid;place-items:center;box-shadow:var(--shadow-lg);
+  border:2px solid var(--amber);transition:.2s;
+}
+.ai-fab:hover{transform:scale(1.06) translateY(-2px)}
+.ai-fab .pulse{position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--amber);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+.ai-fab .badge{position:absolute;top:-3px;right:-3px;width:16px;height:16px;background:var(--amber);border-radius:50%;border:2px solid var(--steel-dk)}
+
+.ai-panel{
+  position:fixed;right:24px;bottom:24px;z-index:61;
+  width:400px;max-width:calc(100vw - 32px);height:600px;max-height:calc(100vh - 48px);
+  background:var(--surface);border-radius:18px;box-shadow:var(--shadow-lg);
+  display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);
+  transform:translateY(20px) scale(.96);opacity:0;pointer-events:none;transition:.24s cubic-bezier(.2,.8,.2,1);
+}
+.ai-panel.open{transform:none;opacity:1;pointer-events:auto}
+.ai-header{
+  background:var(--steel-dk);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:11px;
+  background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:20px 20px;flex-shrink:0;
+}
+.ai-avatar{width:36px;height:36px;border-radius:9px;background:var(--amber);display:grid;place-items:center;color:var(--steel-dk);flex-shrink:0}
+.ai-header .ai-ttl{line-height:1.2;flex:1}
+.ai-header .ai-ttl b{font-family:'Chakra Petch';font-size:15px;font-weight:600}
+.ai-header .ai-ttl small{font-size:11px;color:#9FB4C6;display:flex;align-items:center;gap:5px}
+.ai-header .ai-ttl small::before{content:"";width:6px;height:6px;border-radius:50%;background:#5FD08A}
+.ai-close{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:#B9C9D6;transition:.15s}
+.ai-close:hover{background:rgba(255,255,255,.12);color:#fff}
+.ai-body{flex:1;overflow-y:auto;padding:16px;background:var(--surface-2)}
+.ai-msg{display:flex;gap:9px;margin-bottom:14px;animation:fade .25s ease}
+.ai-msg .m-av{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;font-size:12px}
+.ai-msg.bot .m-av{background:var(--steel);color:#fff}
+.ai-msg.user{flex-direction:row-reverse}
+.ai-msg.user .m-av{background:var(--amber);color:var(--steel-dk)}
+.m-bubble{max-width:82%;padding:10px 13px;border-radius:13px;font-size:13.5px;line-height:1.55}
+.ai-msg.bot .m-bubble{background:#fff;border:1px solid var(--line);border-top-left-radius:4px}
+.ai-msg.user .m-bubble{background:var(--steel);color:#fff;border-top-right-radius:4px}
+.m-bubble b{font-weight:700}
+.m-bubble .mono{color:var(--steel-dk);font-weight:600}
+.ai-msg.user .m-bubble .mono{color:#fff}
+.m-bubble ul{margin:6px 0 2px;padding-left:2px;list-style:none}
+.m-bubble li{padding:3px 0 3px 16px;position:relative}
+.m-bubble li::before{content:"▸";position:absolute;left:0;color:var(--amber-dk)}
+.m-bubble .stat-line{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.m-bubble .stat-line:last-child{border-bottom:none}
+.typing{display:flex;gap:4px;padding:12px 14px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.ai-chips{display:flex;gap:7px;padding:10px 16px 0;flex-wrap:wrap;flex-shrink:0;background:var(--surface-2)}
+.ai-chip{
+  font-size:12px;font-weight:600;color:var(--steel);background:var(--steel-lt);
+  border:1px solid #D4E0EA;padding:6px 11px;border-radius:20px;transition:.15s;white-space:nowrap;
+}
+.ai-chip:hover{background:var(--steel);color:#fff}
+.ai-input{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0}
+.ai-input input{flex:1;padding:10px 13px;border:1px solid var(--line-strong);border-radius:22px;background:var(--surface-2);outline:none}
+.ai-input input:focus{border-color:var(--steel);background:#fff}
+.ai-send{width:40px;height:40px;border-radius:50%;background:var(--amber);color:var(--steel-dk);display:grid;place-items:center;flex-shrink:0;transition:.15s}
+.ai-send:hover{background:var(--amber-dk)}
+
+/* ===== TOAST / MODAL ===== */
+.toast-wrap{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{
+  background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;font-weight:500;
+  box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:9px;animation:toastIn .3s ease;
+}
+.toast.ok{border-left:3px solid var(--green)}
+.toast.warn{border-left:3px solid var(--amber)}
+.toast.err{border-left:3px solid var(--red)}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.modal-back{position:fixed;inset:0;background:rgba(20,33,45,.55);z-index:70;display:none;place-items:center;padding:20px;backdrop-filter:blur(2px)}
+.modal-back.open{display:grid}
+.modal{background:var(--surface);border-radius:16px;box-shadow:var(--shadow-lg);width:100%;max-width:440px;overflow:hidden;animation:fade .25s ease}
+.modal-head{padding:18px 22px 4px}
+.modal-head h3{font-family:'Chakra Petch';font-size:18px}
+.modal-head p{color:var(--ink-2);font-size:13px;margin-top:3px}
+.modal-body{padding:16px 22px}
+.modal-foot{padding:14px 22px;display:flex;gap:10px;justify-content:flex-end;background:var(--surface-2);border-top:1px solid var(--line)}
+.btn{padding:9px 18px;border-radius:8px;font-weight:600;font-size:13.5px;transition:.15s}
+.btn.cancel{background:var(--surface-2);border:1px solid var(--line-strong);color:var(--ink-2)}
+.btn.cancel:hover{background:#fff}
+.btn.danger{background:var(--red);color:#fff}
+.btn.danger:hover{background:#a82f22}
+.btn.confirm{background:var(--steel);color:#fff}
+.btn.confirm:hover{background:var(--steel-dk)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1000px){
+  .entry-grid{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .charts-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .appbar-inner{height:auto;padding:10px 14px;flex-wrap:wrap;gap:10px}
+  .appbar-project{max-width:none;order:3;flex-basis:100%}
+  .appbar-actions{margin-left:0}
+  .brand-txt span{display:none}
+  .btn-ghost-light span{display:none}
+  .tabbar-inner{padding:0 8px;overflow-x:auto}
+  .tab{padding:12px 12px;font-size:13px;white-space:nowrap}
+  .wrap{padding:18px 12px 90px}
+  .kpi-grid{grid-template-columns:1fr}
+  .factor-bar .net b{font-size:19px}
+  .ai-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:88vh;border-radius:18px 18px 0 0}
+  .ai-fab{right:16px;bottom:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== STICKY TOP (appbar + tabs รวมเป็นชั้นเดียว) ===== -->
+<div class="topbar">
+<!-- ===== APP BAR ===== -->
+<header class="appbar">
+  <div class="appbar-inner">
+    <div class="brand">
+      <div class="logo-mark">B</div>
+      <div class="brand-txt">
+        <h1>BOQ Studio</h1>
+        <span>Bill of Quantities</span>
+      </div>
+    </div>
+    <div class="appbar-project">
+      <label>โครงการ</label>
+      <input id="projectName" type="text" placeholder="ตั้งชื่อโครงการ…" maxlength="60">
+    </div>
+    <div class="appbar-actions">
+      <button class="btn-ghost-light" onclick="exportExcel()" title="ส่งออก Excel">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Excel</span>
+      </button>
+      <button class="btn-ghost-light" onclick="document.getElementById('importFile').click()" title="นำเข้าข้อมูล">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>นำเข้า</span>
+      </button>
+      <input type="file" id="importFile" accept=".xlsx,.xls,.json" style="display:none" onchange="importFile(event)">
+    </div>
+  </div>
+</header>
+
+<!-- ===== TABS ===== -->
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab active" data-view="entry" onclick="switchView('entry')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      บันทึกข้อมูล
+    </button>
+    <button class="tab" data-view="boq" onclick="switchView('boq')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+      รายการ BOQ <span class="tnum" id="tabCount">0</span>
+    </button>
+    <button class="tab" data-view="dash" onclick="switchView('dash')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+      Dashboard
+    </button>
+  </div>
+</nav>
+</div><!-- /.topbar -->
+
+<main class="wrap">
+
+  <!-- ===== VIEW: DATA ENTRY ===== -->
+  <section class="view active" id="view-entry">
+    <div class="section-eyebrow">Data Entry</div>
+    <div class="section-title">บันทึกรายการงาน</div>
+    <div class="section-sub">กรอกรายการวัสดุและค่าแรง ระบบจะคำนวณราคารวมและอัปเดต Dashboard อัตโนมัติ</div>
+
+    <div class="entry-grid">
+      <!-- FORM -->
+      <div class="card entry-form">
+        <h3 id="formTitle">เพิ่มรายการใหม่</h3>
+        <div class="hint">ช่องที่มี <span style="color:var(--red)">*</span> จำเป็นต้องกรอก</div>
+
+        <div class="field">
+          <label>หมวดงาน <span class="req">*</span></label>
+          <select id="f-category">
+            <option value="งานโครงสร้าง">งานโครงสร้าง</option>
+            <option value="งานสถาปัตยกรรม">งานสถาปัตยกรรม</option>
+            <option value="งานระบบไฟฟ้า">งานระบบไฟฟ้า</option>
+            <option value="งานระบบสุขาภิบาล">งานระบบสุขาภิบาล/ประปา</option>
+            <option value="งานระบบปรับอากาศ">งานระบบปรับอากาศ</option>
+            <option value="งานภายนอก/ภูมิทัศน์">งานภายนอก/ภูมิทัศน์</option>
+            <option value="งานอื่นๆ">งานอื่นๆ</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>รายการ <span class="req">*</span></label>
+          <input id="f-desc" type="text" placeholder="เช่น คอนกรีตโครงสร้าง fc' 240">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>หน่วย <span class="req">*</span></label>
+            <select id="f-unit">
+              <option>ตร.ม.</option><option>ลบ.ม.</option><option>เมตร</option><option>ตัน</option>
+              <option>กก.</option><option>ต้น</option><option>ตัว</option><option>ชุด</option>
+              <option>จุด</option><option>แผ่น</option><option>เหมา</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ปริมาณ <span class="req">*</span></label>
+            <input id="f-qty" class="mono" type="number" min="0" step="any" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>ราคาวัสดุ / หน่วย</label>
+            <input id="f-mat" class="mono" type="number" min="0" step="any" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label>ค่าแรง / หน่วย</label>
+            <input id="f-lab" class="mono" type="number" min="0" step="any" placeholder="0.00">
+          </div>
+        </div>
+
+        <div class="calc-preview">
+          <div class="row"><span>ค่าวัสดุรวม</span><span class="mono" id="prev-mat">0.00</span></div>
+          <div class="row"><span>ค่าแรงรวม</span><span class="mono" id="prev-lab">0.00</span></div>
+          <div class="row total"><span>ราคารวมรายการ</span><span class="mono" id="prev-tot">0.00</span></div>
+        </div>
+
+        <button class="btn-primary" id="submitBtn" onclick="submitItem()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span id="submitLabel">เพิ่มรายการ</span>
+        </button>
+        <button class="btn-sec" id="cancelEdit" style="display:none" onclick="cancelEdit()">ยกเลิกการแก้ไข</button>
+      </div>
+
+      <!-- RECENT LIST -->
+      <div class="card">
+        <div class="table-toolbar">
+          <b style="font-family:'Chakra Petch';font-size:14px">รายการล่าสุด</b>
+          <span style="margin-left:auto;font-size:12px;color:var(--muted)" id="recentMeta">—</span>
+        </div>
+        <div class="table-scroll" id="recentWrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: BOQ TABLE ===== -->
+  <section class="view" id="view-boq">
+    <div class="section-eyebrow">Cost Schedule</div>
+    <div class="section-title">บัญชีปริมาณงาน (BOQ)</div>
+    <div class="section-sub">สรุปรายการทั้งหมดแยกตามหมวดงาน พร้อมยอดรวมและตัวคูณ Factor F</div>
+
+    <div class="card">
+      <div class="table-toolbar">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="ค้นหารายการ…" oninput="renderBOQ()">
+        </div>
+        <select class="filter-sel" id="catFilter" onchange="renderBOQ()">
+          <option value="">ทุกหมวดงาน</option>
+        </select>
+        <button class="btn-ghost-light" style="background:var(--red-lt);color:var(--red);border-color:#EDCAC5" onclick="confirmClearAll()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          ล้างทั้งหมด
+        </button>
+      </div>
+      <div class="table-scroll" id="boqTableWrap"></div>
+      <div class="factor-bar">
+        <span class="fb-label">Factor F (ตัวคูณค่าดำเนินการ+กำไร+ภาษี)</span>
+        <input id="factorF" type="number" min="1" step="0.01" value="1.30" onchange="onFactorChange()">
+        <div class="net">
+          <small>ราคารวมสุทธิ (รวม Factor F)</small>
+          <b class="mono" id="netTotal">฿0.00</b>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: DASHBOARD ===== -->
+  <section class="view" id="view-dash">
+    <div class="section-eyebrow">Data Analysis</div>
+    <div class="section-title">แดชบอร์ดวิเคราะห์ต้นทุน</div>
+    <div class="section-sub">ภาพรวมงบประมาณ สัดส่วนต้นทุน และรายการที่มีมูลค่าสูง</div>
+
+    <div class="kpi-grid">
+      <div class="card kpi k1">
+        <div class="kpi-lbl"><span class="kpi-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>มูลค่างานรวม</div>
+        <div class="kpi-val"><span class="cur">฿</span><span id="kpi-total">0</span></div>
+        <div class="kpi-meta" id="kpi-total-meta">ก่อนคิด Factor F</div>
+      </div>
+      <div class="card kpi k2">
+        <div class="kpi-lbl"><span class="kpi-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 7h-9M14 17H5M17 3l3 4-3 4M7 21l-3-4 3-4"/></svg></span>ค่าวัสดุรวม</div>
+        <div class="kpi-val"><span class="cur">฿</span><span id="kpi-mat">0</span></div>
+        <div class="kpi-meta" id="kpi-mat-meta">— ของทั้งหมด</div>
+      </div>
+      <div class="card kpi k3">
+        <div class="kpi-lbl"><span class="kpi-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></span>ค่าแรงรวม</div>
+        <div class="kpi-val"><span class="cur">฿</span><span id="kpi-lab">0</span></div>
+        <div class="kpi-meta" id="kpi-lab-meta">— ของทั้งหมด</div>
+      </div>
+      <div class="card kpi k4">
+        <div class="kpi-lbl"><span class="kpi-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg></span>จำนวนรายการ</div>
+        <div class="kpi-val"><span id="kpi-count">0</span></div>
+        <div class="kpi-meta" id="kpi-count-meta">ใน — หมวดงาน</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card chart-card">
+        <div class="chart-head"><div><span class="ch-eyebrow">Cost Breakdown</span><h3>สัดส่วนต้นทุนตามหมวดงาน</h3></div></div>
+        <div class="chart-box"><canvas id="chartCategory"></canvas></div>
+      </div>
+      <div class="card chart-card">
+        <div class="chart-head"><div><span class="ch-eyebrow">Material vs Labor</span><h3>วัสดุเทียบค่าแรง แยกตามหมวด</h3></div></div>
+        <div class="chart-box"><canvas id="chartMatLab"></canvas></div>
+      </div>
+      <div class="card chart-card wide">
+        <div class="chart-head"><div><span class="ch-eyebrow">Top Items</span><h3>10 รายการที่มีมูลค่าสูงสุด</h3></div></div>
+        <div class="chart-box tall"><canvas id="chartTop"></canvas></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== AI FAB + PANEL ===== -->
+<button class="ai-fab" id="aiFab" onclick="toggleAI()" aria-label="เปิดผู้ช่วย AI">
+  <span class="pulse"></span>
+  <span class="badge"></span>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+</button>
+
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-header">
+    <div class="ai-avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></div>
+    <div class="ai-ttl"><b>ผู้ช่วย BOQ</b><small>พร้อมวิเคราะห์ข้อมูลของคุณ</small></div>
+    <button class="ai-close" onclick="toggleAI()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+  <div class="ai-body" id="aiBody"></div>
+  <div class="ai-chips" id="aiChips">
+    <button class="ai-chip" onclick="askAI('สรุปงบประมาณ')">สรุปงบประมาณ</button>
+    <button class="ai-chip" onclick="askAI('หมวดไหนแพงที่สุด')">หมวดไหนแพงสุด</button>
+    <button class="ai-chip" onclick="askAI('สัดส่วนวัสดุกับค่าแรง')">วัสดุ vs ค่าแรง</button>
+    <button class="ai-chip" onclick="askAI('รายการที่แพงที่สุด')">รายการแพงสุด</button>
+    <button class="ai-chip" onclick="askAI('แนะนำการลดต้นทุน')">แนะนำลดต้นทุน</button>
+  </div>
+  <div class="ai-input">
+    <input id="aiInput" type="text" placeholder="ถามเกี่ยวกับ BOQ ของคุณ…" onkeydown="if(event.key==='Enter')sendAI()">
+    <button class="ai-send" onclick="sendAI()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+  </div>
+</div>
+
+<!-- ===== MODAL + TOAST ===== -->
+<div class="modal-back" id="modalBack">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle">ยืนยัน</h3><p id="modalMsg"></p></div>
+    <div class="modal-foot">
+      <button class="btn cancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn danger" id="modalConfirm">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ============================================================
+   BOQ Studio — Standalone app logic
+   ============================================================ */
+const STORE_KEY = 'boq_studio_v1';
+const CAT_ORDER = ['งานโครงสร้าง','งานสถาปัตยกรรม','งานระบบไฟฟ้า','งานระบบสุขาภิบาล','งานระบบปรับอากาศ','งานภายนอก/ภูมิทัศน์','งานอื่นๆ'];
+const CAT_COLOR = {
+  'งานโครงสร้าง':'var(--c1)','งานสถาปัตยกรรม':'var(--c2)','งานระบบไฟฟ้า':'var(--c3)',
+  'งานระบบสุขาภิบาล':'var(--c4)','งานระบบปรับอากาศ':'var(--c5)','งานภายนอก/ภูมิทัศน์':'var(--c6)','งานอื่นๆ':'var(--c7)'
+};
+const PALETTE = ['#345574','#E79A0C','#2E8B8B','#C4633B','#6B8F5E','#7A5C8E','#5B7186'];
+
+let state = { projectName:'', factorF:1.30, items:[] };
+let editingId = null;
+let charts = {};
+
+/* ---------- persistence ---------- */
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch(e){ console.warn('localStorage unavailable', e); }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ state = JSON.parse(raw); return true; }
+  }catch(e){ console.warn(e); }
+  return false;
+}
+
+/* ---------- helpers ---------- */
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num = v => { const n=parseFloat(v); return isNaN(n)?0:n; };
+function fmt(n, dec=2){ return num(n).toLocaleString('th-TH',{minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+function fmtK(n){
+  n = num(n);
+  if(n>=1e6) return (n/1e6).toLocaleString('th-TH',{maximumFractionDigits:2})+'M';
+  if(n>=1e3) return (n/1e3).toLocaleString('th-TH',{maximumFractionDigits:1})+'K';
+  return fmt(n,0);
+}
+const itemMat = it => num(it.qty)*num(it.matPrice);
+const itemLab = it => num(it.qty)*num(it.laborPrice);
+const itemTot = it => itemMat(it)+itemLab(it);
+const grandMat = () => state.items.reduce((s,it)=>s+itemMat(it),0);
+const grandLab = () => state.items.reduce((s,it)=>s+itemLab(it),0);
+const grandTot = () => grandMat()+grandLab();
+
+/* ---------- view switch ---------- */
+function switchView(v){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if(v==='boq') renderBOQ();
+  if(v==='dash') renderDashboard();
+}
+
+/* ---------- data entry ---------- */
+['f-qty','f-mat','f-lab'].forEach(id=>{
+  document.addEventListener('input',e=>{ if(e.target.id===id) updatePreview(); });
+});
+function updatePreview(){
+  const q=num(document.getElementById('f-qty').value);
+  const m=num(document.getElementById('f-mat').value);
+  const l=num(document.getElementById('f-lab').value);
+  document.getElementById('prev-mat').textContent=fmt(q*m);
+  document.getElementById('prev-lab').textContent=fmt(q*l);
+  document.getElementById('prev-tot').textContent=fmt(q*m+q*l);
+}
+function submitItem(){
+  const desc=document.getElementById('f-desc').value.trim();
+  const qty=num(document.getElementById('f-qty').value);
+  if(!desc){ toast('กรุณากรอกชื่อรายการ','warn'); document.getElementById('f-desc').focus(); return; }
+  if(qty<=0){ toast('กรุณากรอกปริมาณให้มากกว่า 0','warn'); document.getElementById('f-qty').focus(); return; }
+  const data={
+    category:document.getElementById('f-category').value,
+    desc, unit:document.getElementById('f-unit').value, qty,
+    matPrice:num(document.getElementById('f-mat').value),
+    laborPrice:num(document.getElementById('f-lab').value),
+  };
+  if(editingId){
+    const it=state.items.find(i=>i.id===editingId);
+    Object.assign(it,data); editingId=null;
+    toast('แก้ไขรายการเรียบร้อย','ok');
+    document.getElementById('formTitle').textContent='เพิ่มรายการใหม่';
+    document.getElementById('submitLabel').textContent='เพิ่มรายการ';
+    document.getElementById('cancelEdit').style.display='none';
+  }else{
+    state.items.push({id:uid(),...data});
+    toast('เพิ่มรายการเรียบร้อย','ok');
+  }
+  save(); resetForm(); refreshAll();
+}
+function resetForm(){
+  document.getElementById('f-desc').value='';
+  document.getElementById('f-qty').value='';
+  document.getElementById('f-mat').value='';
+  document.getElementById('f-lab').value='';
+  updatePreview();
+  document.getElementById('f-desc').focus();
+}
+function editItem(id){
+  const it=state.items.find(i=>i.id===id); if(!it)return;
+  editingId=id;
+  document.getElementById('f-category').value=it.category;
+  document.getElementById('f-desc').value=it.desc;
+  document.getElementById('f-unit').value=it.unit;
+  document.getElementById('f-qty').value=it.qty;
+  document.getElementById('f-mat').value=it.matPrice;
+  document.getElementById('f-lab').value=it.laborPrice;
+  updatePreview();
+  document.getElementById('formTitle').textContent='แก้ไขรายการ';
+  document.getElementById('submitLabel').textContent='บันทึกการแก้ไข';
+  document.getElementById('cancelEdit').style.display='block';
+  switchView('entry');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelEdit(){
+  editingId=null; resetForm();
+  document.getElementById('formTitle').textContent='เพิ่มรายการใหม่';
+  document.getElementById('submitLabel').textContent='เพิ่มรายการ';
+  document.getElementById('cancelEdit').style.display='none';
+}
+function deleteItem(id){
+  openModal('ลบรายการ','ต้องการลบรายการนี้ออกจาก BOQ หรือไม่? การดำเนินการนี้ย้อนกลับไม่ได้',()=>{
+    state.items=state.items.filter(i=>i.id!==id);
+    save(); refreshAll(); toast('ลบรายการแล้ว','ok'); closeModal();
+  });
+}
+
+/* ---------- recent list (entry view) ---------- */
+function renderRecent(){
+  const wrap=document.getElementById('recentWrap');
+  const recent=[...state.items].slice(-8).reverse();
+  document.getElementById('recentMeta').textContent = state.items.length+' รายการทั้งหมด';
+  if(!recent.length){
+    wrap.innerHTML=`<div class="empty-state"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg><h4>ยังไม่มีรายการ</h4><p>เริ่มกรอกข้อมูลในฟอร์มด้านซ้ายเพื่อสร้าง BOQ แรกของคุณ</p></div>`;
+    return;
+  }
+  let h='<table class="boq"><thead><tr><th>รายการ</th><th class="ctr">หน่วย</th><th class="num">ปริมาณ</th><th class="num">รวม (฿)</th><th class="ctr">จัดการ</th></tr></thead><tbody>';
+  recent.forEach(it=>{
+    h+=`<tr class="item"><td class="desc"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;background:${CAT_COLOR[it.category]||'#999'}"></span>${esc(it.desc)}<div style="font-size:11px;color:var(--muted);margin-left:15px">${esc(it.category)}</div></td>
+    <td class="ctr"><span class="unit-tag">${esc(it.unit)}</span></td>
+    <td class="num">${fmt(it.qty)}</td>
+    <td class="num td-total">${fmt(itemTot(it))}</td>
+    <td><div class="row-actions">
+      <button class="icon-btn" onclick="editItem('${it.id}')" title="แก้ไข"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button class="icon-btn del" onclick="deleteItem('${it.id}')" title="ลบ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+    </div></td></tr>`;
+  });
+  h+='</tbody></table>';
+  wrap.innerHTML=h;
+}
+
+/* ---------- BOQ table ---------- */
+function renderBOQ(){
+  const wrap=document.getElementById('boqTableWrap');
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const cf=document.getElementById('catFilter').value;
+  // populate category filter
+  const cats=[...new Set(state.items.map(i=>i.category))].sort((a,b)=>CAT_ORDER.indexOf(a)-CAT_ORDER.indexOf(b));
+  const sel=document.getElementById('catFilter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">ทุกหมวดงาน</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value=cur;
+
+  let filtered=state.items.filter(it=>{
+    const okQ=!q||it.desc.toLowerCase().includes(q)||it.category.toLowerCase().includes(q);
+    const okC=!cf||it.category===cf;
+    return okQ&&okC;
+  });
+
+  if(!state.items.length){
+    wrap.innerHTML=`<div class="empty-state"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18"/></svg><h4>BOQ ยังว่างเปล่า</h4><p>ไปที่แท็บ "บันทึกข้อมูล" เพื่อเพิ่มรายการงานแรกของคุณ</p></div>`;
+    updateNetTotal(); return;
+  }
+  if(!filtered.length){
+    wrap.innerHTML=`<div class="empty-state"><h4>ไม่พบรายการที่ค้นหา</h4><p>ลองปรับคำค้นหรือตัวกรองหมวดงาน</p></div>`;
+    updateNetTotal(); return;
+  }
+
+  // group by category
+  const groups={};
+  filtered.forEach(it=>{ (groups[it.category]=groups[it.category]||[]).push(it); });
+  const ordered=Object.keys(groups).sort((a,b)=>CAT_ORDER.indexOf(a)-CAT_ORDER.indexOf(b));
+
+  let h='<table class="boq"><thead><tr><th style="width:36px" class="ctr">#</th><th>รายการ</th><th class="ctr">หน่วย</th><th class="num">ปริมาณ</th><th class="num">วัสดุ/หน่วย</th><th class="num">ค่าแรง/หน่วย</th><th class="num">ราคารวม</th><th class="ctr" style="width:80px">จัดการ</th></tr></thead><tbody>';
+  let idx=0;
+  ordered.forEach((cat,ci)=>{
+    const rows=groups[cat];
+    const sub=rows.reduce((s,it)=>s+itemTot(it),0);
+    h+=`<tr class="cat-row"><td colspan="8"><span class="cat-badge">หมวด ${ci+1}</span>${esc(cat)}<span class="cat-sum">${fmt(sub)} ฿</span></td></tr>`;
+    rows.forEach(it=>{
+      idx++;
+      h+=`<tr class="item"><td class="ctr" style="color:var(--muted);font-family:'IBM Plex Mono';font-size:12px">${idx}</td>
+      <td class="desc">${esc(it.desc)}</td>
+      <td class="ctr"><span class="unit-tag">${esc(it.unit)}</span></td>
+      <td class="num">${fmt(it.qty)}</td>
+      <td class="num">${fmt(it.matPrice)}</td>
+      <td class="num">${fmt(it.laborPrice)}</td>
+      <td class="num td-total">${fmt(itemTot(it))}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" onclick="editItem('${it.id}')" title="แก้ไข"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button class="icon-btn del" onclick="deleteItem('${it.id}')" title="ลบ"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+      </div></td></tr>`;
+    });
+  });
+  const gm=filtered.reduce((s,it)=>s+itemMat(it),0);
+  const gl=filtered.reduce((s,it)=>s+itemLab(it),0);
+  h+=`</tbody><tfoot>
+    <tr class="grand-foot"><td colspan="6" class="lbl">รวมค่าวัสดุทั้งหมด</td><td class="val" colspan="2">${fmt(gm)} ฿</td></tr>
+    <tr class="grand-foot"><td colspan="6" class="lbl">รวมค่าแรงทั้งหมด</td><td class="val" colspan="2">${fmt(gl)} ฿</td></tr>
+    <tr class="grand-foot"><td colspan="6" class="lbl" style="font-size:15px">รวมทั้งสิ้น (ก่อน Factor F)</td><td class="val" colspan="2" style="font-size:16px">${fmt(gm+gl)} ฿</td></tr>
+  </tfoot></table>`;
+  wrap.innerHTML=h;
+  updateNetTotal();
+}
+function updateNetTotal(){
+  const net=grandTot()*num(state.factorF);
+  document.getElementById('netTotal').textContent='฿'+fmt(net);
+}
+function onFactorChange(){
+  state.factorF=num(document.getElementById('factorF').value)||1;
+  save(); updateNetTotal();
+}
+
+/* ---------- dashboard ---------- */
+function renderDashboard(){
+  const total=grandTot(), mat=grandMat(), lab=grandLab();
+  const catCount=new Set(state.items.map(i=>i.category)).size;
+  document.getElementById('kpi-total').textContent=fmtK(total);
+  document.getElementById('kpi-total-meta').textContent='สุทธิ ฿'+fmtK(total*num(state.factorF))+' (รวม Factor F)';
+  document.getElementById('kpi-mat').textContent=fmtK(mat);
+  document.getElementById('kpi-mat-meta').textContent=total?fmt(mat/total*100,1)+'% ของทั้งหมด':'—';
+  document.getElementById('kpi-lab').textContent=fmtK(lab);
+  document.getElementById('kpi-lab-meta').textContent=total?fmt(lab/total*100,1)+'% ของทั้งหมด':'—';
+  document.getElementById('kpi-count').textContent=state.items.length;
+  document.getElementById('kpi-count-meta').textContent='ใน '+catCount+' หมวดงาน';
+
+  drawCategoryChart();
+  drawMatLabChart();
+  drawTopChart();
+}
+function catTotals(){
+  const m={};
+  state.items.forEach(it=>{ m[it.category]=(m[it.category]||0)+itemTot(it); });
+  return CAT_ORDER.filter(c=>m[c]).map(c=>({cat:c,val:m[c]}));
+}
+function destroyChart(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+const chartFont={family:"'IBM Plex Sans Thai'"};
+function drawCategoryChart(){
+  destroyChart('cat');
+  const data=catTotals();
+  const ctx=document.getElementById('chartCategory');
+  if(!data.length){ blankChart(ctx); return; }
+  charts.cat=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels:data.map(d=>d.cat),datasets:[{data:data.map(d=>d.val),backgroundColor:data.map(d=>CAT_COLOR[d.cat].replace('var(--c1)','#345574').replace('var(--c2)','#E79A0C').replace('var(--c3)','#2E8B8B').replace('var(--c4)','#C4633B').replace('var(--c5)','#6B8F5E').replace('var(--c6)','#7A5C8E').replace('var(--c7)','#5B7186')),borderColor:'#fff',borderWidth:2,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{position:'right',labels:{font:chartFont,boxWidth:12,padding:10,color:'#4A5C6D'}},
+        tooltip:{callbacks:{label:c=>' '+c.label+': ฿'+fmt(c.raw)+' ('+fmt(c.raw/grandTot()*100,1)+'%)'},bodyFont:chartFont,titleFont:chartFont}}}
+  });
+}
+function drawMatLabChart(){
+  destroyChart('ml');
+  const cats=catTotals().map(d=>d.cat);
+  const ctx=document.getElementById('chartMatLab');
+  if(!cats.length){ blankChart(ctx); return; }
+  const matArr=cats.map(c=>state.items.filter(i=>i.category===c).reduce((s,i)=>s+itemMat(i),0));
+  const labArr=cats.map(c=>state.items.filter(i=>i.category===c).reduce((s,i)=>s+itemLab(i),0));
+  charts.ml=new Chart(ctx,{
+    type:'bar',
+    data:{labels:cats,datasets:[
+      {label:'ค่าวัสดุ',data:matArr,backgroundColor:'#345574',borderRadius:4,barPercentage:.7},
+      {label:'ค่าแรง',data:labArr,backgroundColor:'#E79A0C',borderRadius:4,barPercentage:.7}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{stacked:true,ticks:{font:{...chartFont,size:10},color:'#8395A4',maxRotation:35,minRotation:0},grid:{display:false}},
+        y:{stacked:true,ticks:{font:chartFont,color:'#8395A4',callback:v=>'฿'+fmtK(v)},grid:{color:'#EDF1F4'}}},
+      plugins:{legend:{labels:{font:chartFont,boxWidth:12,color:'#4A5C6D'}},
+        tooltip:{callbacks:{label:c=>' '+c.dataset.label+': ฿'+fmt(c.raw)},bodyFont:chartFont,titleFont:chartFont}}}
+  });
+}
+function drawTopChart(){
+  destroyChart('top');
+  const top=[...state.items].sort((a,b)=>itemTot(b)-itemTot(a)).slice(0,10);
+  const ctx=document.getElementById('chartTop');
+  if(!top.length){ blankChart(ctx); return; }
+  charts.top=new Chart(ctx,{
+    type:'bar',
+    data:{labels:top.map(t=>t.desc.length>28?t.desc.slice(0,28)+'…':t.desc),
+      datasets:[{data:top.map(t=>itemTot(t)),
+        backgroundColor:top.map(t=>{const map={'งานโครงสร้าง':'#345574','งานสถาปัตยกรรม':'#E79A0C','งานระบบไฟฟ้า':'#2E8B8B','งานระบบสุขาภิบาล':'#C4633B','งานระบบปรับอากาศ':'#6B8F5E','งานภายนอก/ภูมิทัศน์':'#7A5C8E','งานอื่นๆ':'#5B7186'};return map[t.category]||'#5B7186';}),
+        borderRadius:4,barPercentage:.78}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      scales:{x:{ticks:{font:chartFont,color:'#8395A4',callback:v=>'฿'+fmtK(v)},grid:{color:'#EDF1F4'}},
+        y:{ticks:{font:{...chartFont,size:11},color:'#4A5C6D'},grid:{display:false}}},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{title:c=>top[c[0].dataIndex].desc,label:c=>' ฿'+fmt(c.raw)+' • '+top[c.dataIndex].category},bodyFont:chartFont,titleFont:chartFont}}}
+  });
+}
+function blankChart(ctx){
+  const c=ctx.getContext('2d');
+  c.clearRect(0,0,ctx.width,ctx.height);
+  c.font="14px 'IBM Plex Sans Thai'";c.fillStyle='#8395A4';c.textAlign='center';
+  c.fillText('ยังไม่มีข้อมูลสำหรับแสดงผล',ctx.width/2,ctx.height/2);
+}
+
+/* ---------- refresh ---------- */
+function refreshAll(){
+  document.getElementById('tabCount').textContent=state.items.length;
+  renderRecent();
+  if(document.getElementById('view-boq').classList.contains('active')) renderBOQ();
+  if(document.getElementById('view-dash').classList.contains('active')) renderDashboard();
+  else updateNetTotal();
+}
+
+/* ---------- export / import ---------- */
+function exportExcel(){
+  if(!state.items.length){ toast('ยังไม่มีข้อมูลให้ส่งออก','warn'); return; }
+  const rows=[['ลำดับ','หมวดงาน','รายการ','หน่วย','ปริมาณ','ราคาวัสดุ/หน่วย','ค่าวัสดุรวม','ค่าแรง/หน่วย','ค่าแรงรวม','ราคารวม']];
+  const sorted=[...state.items].sort((a,b)=>CAT_ORDER.indexOf(a.category)-CAT_ORDER.indexOf(b.category));
+  sorted.forEach((it,i)=>rows.push([i+1,it.category,it.desc,it.unit,num(it.qty),num(it.matPrice),itemMat(it),num(it.laborPrice),itemLab(it),itemTot(it)]));
+  rows.push([]);
+  rows.push(['','','','','','','รวมค่าวัสดุ',grandMat(),'','']);
+  rows.push(['','','','','','','รวมค่าแรง',grandLab(),'','']);
+  rows.push(['','','','','','','รวมทั้งสิ้น',grandTot(),'','']);
+  rows.push(['','','','','','','Factor F',num(state.factorF),'','']);
+  rows.push(['','','','','','','ราคาสุทธิ',grandTot()*num(state.factorF),'','']);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:7},{wch:18},{wch:34},{wch:8},{wch:10},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'BOQ');
+  const name=(state.projectName||'BOQ')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  XLSX.writeFile(wb,name);
+  toast('ส่งออกไฟล์ Excel เรียบร้อย','ok');
+}
+function importFile(e){
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  const isJson=file.name.toLowerCase().endsWith('.json');
+  reader.onload=ev=>{
+    try{
+      if(isJson){
+        const obj=JSON.parse(ev.target.result);
+        if(obj.items){ state=obj; state.factorF=num(state.factorF)||1.3; }
+        else if(Array.isArray(obj)){ state.items=obj; }
+        else throw new Error('รูปแบบไม่ถูกต้อง');
+      }else{
+        const wb=XLSX.read(ev.target.result,{type:'binary'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1});
+        const items=[];
+        rows.slice(1).forEach(r=>{
+          if(!r||!r[2]) return;
+          const desc=String(r[2]).trim();
+          if(!desc||['รวมค่าวัสดุ','รวมค่าแรง','รวมทั้งสิ้น','Factor F','ราคาสุทธิ'].includes(String(r[6]||'')))return;
+          items.push({id:uid(),category:String(r[1]||'งานอื่นๆ').trim(),desc,unit:String(r[3]||'หน่วย').trim(),
+            qty:num(r[4]),matPrice:num(r[5]),laborPrice:num(r[7])});
+        });
+        if(!items.length) throw new Error('ไม่พบรายการในไฟล์');
+        state.items=items;
+      }
+      document.getElementById('projectName').value=state.projectName||'';
+      document.getElementById('factorF').value=state.factorF||1.3;
+      save(); refreshAll();
+      toast('นำเข้าข้อมูล '+state.items.length+' รายการเรียบร้อย','ok');
+    }catch(err){ toast('นำเข้าไม่สำเร็จ: '+err.message,'err'); }
+    e.target.value='';
+  };
+  isJson?reader.readAsText(file):reader.readAsBinaryString(file);
+}
+
+/* ---------- clear all ---------- */
+function confirmClearAll(){
+  if(!state.items.length){ toast('ไม่มีข้อมูลให้ล้าง','warn'); return; }
+  openModal('ล้างข้อมูลทั้งหมด','ต้องการลบรายการ BOQ ทั้งหมด ('+state.items.length+' รายการ) หรือไม่? แนะนำให้ Export เก็บไว้ก่อน',()=>{
+    state.items=[]; save(); refreshAll(); closeModal(); toast('ล้างข้อมูลทั้งหมดแล้ว','ok');
+  });
+}
+
+/* ---------- scroll lock (กันพื้นหลังเลื่อนขณะเปิด popup/modal) ---------- */
+let scrollLocks=0, savedScrollY=0;
+function lockScroll(on){
+  scrollLocks=Math.max(0,scrollLocks+(on?1:-1));
+  const locked=scrollLocks>0;
+  if(locked && document.body.style.position!=='fixed'){
+    savedScrollY=window.scrollY;
+    document.body.style.position='fixed';
+    document.body.style.top=`-${savedScrollY}px`;
+    document.body.style.left='0';
+    document.body.style.right='0';
+    document.body.style.width='100%';
+  }else if(!locked && document.body.style.position==='fixed'){
+    document.body.style.position='';
+    document.body.style.top='';
+    document.body.style.left='';
+    document.body.style.right='';
+    document.body.style.width='';
+    window.scrollTo(0,savedScrollY);
+  }
+}
+const isMobile=()=>window.matchMedia('(max-width:640px)').matches;
+
+/* ---------- modal / toast ---------- */
+function openModal(title,msg,onConfirm){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalMsg').textContent=msg;
+  const btn=document.getElementById('modalConfirm');
+  btn.onclick=onConfirm;
+  document.getElementById('modalBack').classList.add('open');
+  lockScroll(true);
+}
+function closeModal(){ document.getElementById('modalBack').classList.remove('open'); lockScroll(false); }
+document.getElementById('modalBack').addEventListener('click',e=>{if(e.target.id==='modalBack')closeModal();});
+function toast(msg,type='ok'){
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  const icons={ok:'M20 6 9 17l-5-5',warn:'M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z',err:'M18 6 6 18M6 6l12 12'};
+  el.innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="${icons[type]}"/></svg>${esc(msg)}`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateY(10px)';el.style.transition='.3s';setTimeout(()=>el.remove(),300);},2600);
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ============================================================
+   AI ASSISTANT (demo — วิเคราะห์จากข้อมูลจริงในแอป)
+   ============================================================ */
+let aiOpen=false, aiGreeted=false, aiLocked=false;
+function toggleAI(){
+  aiOpen=!aiOpen;
+  document.getElementById('aiPanel').classList.toggle('open',aiOpen);
+  document.querySelector('.ai-fab .badge').style.display=aiOpen?'none':'block';
+  // ล็อกการเลื่อนพื้นหลังเฉพาะบนมือถือ (แผงเต็มจอ) — เดสก์ท็อปยังเลื่อนดูตารางได้
+  if(aiOpen && isMobile() && !aiLocked){ lockScroll(true); aiLocked=true; }
+  else if(!aiOpen && aiLocked){ lockScroll(false); aiLocked=false; }
+  if(aiOpen&&!aiGreeted){
+    aiGreeted=true;
+    botSay(`สวัสดีครับ ผมคือผู้ช่วย BOQ 👷‍♂️<br>ผมช่วยวิเคราะห์ข้อมูลในโครงการของคุณได้ ลองถามได้เลย หรือแตะปุ่มลัดด้านล่าง<br><small style="color:var(--muted)">* เป็นเวอร์ชัน demo วิเคราะห์จากข้อมูลจริงในแอป ยังไม่ได้เชื่อมต่อ AI ภายนอก</small>`);
+  }
+  if(aiOpen) setTimeout(()=>document.getElementById('aiInput').focus(),200);
+}
+function botSay(html){
+  const body=document.getElementById('aiBody');
+  const m=document.createElement('div');
+  m.className='ai-msg bot';
+  m.innerHTML=`<div class="m-av"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></div><div class="m-bubble">${html}</div>`;
+  body.appendChild(m); body.scrollTop=body.scrollHeight;
+}
+function userSay(text){
+  const body=document.getElementById('aiBody');
+  const m=document.createElement('div');
+  m.className='ai-msg user';
+  m.innerHTML=`<div class="m-av"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="m-bubble">${esc(text)}</div>`;
+  body.appendChild(m); body.scrollTop=body.scrollHeight;
+}
+function typing(){
+  const body=document.getElementById('aiBody');
+  const t=document.createElement('div');
+  t.className='ai-msg bot';t.id='typingIndicator';
+  t.innerHTML=`<div class="m-av"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/></svg></div><div class="m-bubble" style="padding:0"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  body.appendChild(t); body.scrollTop=body.scrollHeight;
+}
+function stopTyping(){ const t=document.getElementById('typingIndicator'); if(t)t.remove(); }
+function sendAI(){
+  const inp=document.getElementById('aiInput');
+  const text=inp.value.trim(); if(!text)return;
+  inp.value=''; askAI(text);
+}
+function askAI(text){
+  userSay(text);
+  typing();
+  setTimeout(()=>{ stopTyping(); botSay(aiRespond(text)); }, 550+Math.random()*400);
+}
+
+/* ---- rule-based analysis engine ---- */
+function aiRespond(q){
+  const s=q.toLowerCase();
+  const total=grandTot(), mat=grandMat(), lab=grandLab(), n=state.items.length;
+  if(!n) return 'ตอนนี้ยังไม่มีรายการใน BOQ เลยครับ 📋<br>ลองไปที่แท็บ <b>"บันทึกข้อมูล"</b> เพื่อเพิ่มรายการงานก่อน แล้วผมจะช่วยวิเคราะห์ต้นทุน สัดส่วนวัสดุ/ค่าแรง และหมวดที่ใช้งบมากที่สุดให้ครับ';
+
+  // สรุปงบประมาณ
+  if(s.match(/สรุป|ภาพรวม|งบประมาณ|ทั้งหมด|รวม$|overview|summary/)){
+    const net=total*num(state.factorF);
+    return `📊 <b>สรุปงบประมาณโครงการ${state.projectName?' "'+esc(state.projectName)+'"':''}</b>
+    <div style="margin-top:8px">
+      <div class="stat-line"><span>จำนวนรายการ</span><span class="mono">${n} รายการ</span></div>
+      <div class="stat-line"><span>ค่าวัสดุรวม</span><span class="mono">฿${fmt(mat)}</span></div>
+      <div class="stat-line"><span>ค่าแรงรวม</span><span class="mono">฿${fmt(lab)}</span></div>
+      <div class="stat-line"><span><b>รวมก่อน Factor F</b></span><span class="mono"><b>฿${fmt(total)}</b></span></div>
+      <div class="stat-line"><span>Factor F</span><span class="mono">× ${fmt(state.factorF)}</span></div>
+      <div class="stat-line"><span><b>ราคาสุทธิ</b></span><span class="mono"><b>฿${fmt(net)}</b></span></div>
+    </div>`;
+  }
+  // หมวดแพงสุด / ถูกสุด
+  if(s.match(/หมวด|category|แพง|มากที่สุด|น้อยที่สุด|สัดส่วนหมวด/)){
+    const ct=catTotals().sort((a,b)=>b.val-a.val);
+    if(!ct.length) return 'ยังไม่มีข้อมูลหมวดงานครับ';
+    const top=ct[0];
+    let list=ct.slice(0,5).map(c=>`<li>${esc(c.cat)} — <span class="mono">฿${fmt(c.val)}</span> (${fmt(c.val/total*100,1)}%)</li>`).join('');
+    return `🏗️ <b>หมวด "${esc(top.cat)}" ใช้งบมากที่สุด</b> ที่ <span class="mono">฿${fmt(top.val)}</span> คิดเป็น <b>${fmt(top.val/total*100,1)}%</b> ของทั้งโครงการ<br><br><b>อันดับตามมูลค่า:</b><ul>${list}</ul>`;
+  }
+  // วัสดุ vs ค่าแรง
+  if(s.match(/วัสดุ|ค่าแรง|แรง|material|labor|labour|สัดส่วน/)){
+    if(!total) return 'ยังไม่มีมูลค่าให้เทียบครับ';
+    const mp=mat/total*100, lp=lab/total*100;
+    const note = mp>70?'สัดส่วนวัสดุค่อนข้างสูง — งานประเภทนี้มักเป็นงานโครงสร้างหรือวัสดุนำเข้าราคาสูง':
+                 lp>50?'สัดส่วนค่าแรงสูงกว่าปกติ — เป็นงานที่ใช้ฝีมือแรงงานเข้มข้น ควรตรวจสอบประสิทธิภาพแรงงาน':
+                 'สัดส่วนวัสดุต่อค่าแรงอยู่ในเกณฑ์ทั่วไปของงานก่อสร้าง';
+    return `⚖️ <b>สัดส่วนวัสดุ vs ค่าแรง</b>
+      <div style="margin-top:8px">
+        <div class="stat-line"><span>ค่าวัสดุ</span><span class="mono">฿${fmt(mat)} • ${fmt(mp,1)}%</span></div>
+        <div class="stat-line"><span>ค่าแรง</span><span class="mono">฿${fmt(lab)} • ${fmt(lp,1)}%</span></div>
+      </div><br>💡 ${note}ครับ`;
+  }
+  // รายการแพงสุด
+  if(s.match(/รายการ.*แพง|แพงที่สุด|สูงสุด|top|มูลค่าสูง|item/)){
+    const top=[...state.items].sort((a,b)=>itemTot(b)-itemTot(a)).slice(0,5);
+    let list=top.map((t,i)=>`<li><b>${i+1}.</b> ${esc(t.desc)}<br><span style="color:var(--muted);font-size:12px">${esc(t.category)} • ${fmt(t.qty)} ${esc(t.unit)}</span> — <span class="mono">฿${fmt(itemTot(t))}</span></li>`).join('');
+    return `💰 <b>5 รายการมูลค่าสูงสุด</b><ul>${list}</ul>`;
+  }
+  // ลดต้นทุน
+  if(s.match(/ลด|ประหยัด|แนะนำ|คำแนะนำ|optimi|save|cut/)){
+    const ct=catTotals().sort((a,b)=>b.val-a.val);
+    const top=ct[0];
+    const topItem=[...state.items].sort((a,b)=>itemTot(b)-itemTot(a))[0];
+    const mp=mat/total*100;
+    let tips=[];
+    if(top) tips.push(`หมวด <b>${esc(top.cat)}</b> กินงบ ${fmt(top.val/total*100,1)}% ควรเจรจาต่อรองราคาหรือหาผู้รับเหมาช่วงเปรียบเทียบในหมวดนี้ก่อน`);
+    if(topItem) tips.push(`รายการ <b>${esc(topItem.desc)}</b> มูลค่าสูงสุด (฿${fmt(itemTot(topItem))}) — ลองหาวัสดุทดแทนหรือปรับสเปกที่เทียบเท่า`);
+    if(mp>65) tips.push(`ค่าวัสดุสูงถึง ${fmt(mp,1)}% — สั่งซื้อรวมล็อตใหญ่หรือล็อกราคากับซัพพลายเออร์เพื่อลดต้นทุน`);
+    tips.push(`ทบทวน Factor F (ปัจจุบัน ×${fmt(state.factorF)}) ให้เหมาะกับความเสี่ยงจริงของโครงการ`);
+    return `💡 <b>คำแนะนำการลดต้นทุน</b><ul>${tips.map(t=>'<li>'+t+'</li>').join('')}</ul><small style="color:var(--muted)">* เป็นข้อเสนอเบื้องต้นจากการวิเคราะห์ตัวเลข ควรพิจารณาร่วมกับหน้างานจริง</small>`;
+  }
+  // จำนวน / นับ
+  if(s.match(/กี่|จำนวน|นับ|how many|count/)){
+    const cats=new Set(state.items.map(i=>i.category)).size;
+    return `ตอนนี้มี <b>${n} รายการ</b> ใน <b>${cats} หมวดงาน</b> รวมมูลค่า <span class="mono">฿${fmt(total)}</span> ครับ`;
+  }
+  // Factor F
+  if(s.match(/factor|ตัวคูณ|f$/)){
+    return `Factor F ปัจจุบันตั้งไว้ที่ <b>×${fmt(state.factorF)}</b><br>ราคาก่อน F: <span class="mono">฿${fmt(total)}</span><br>ราคาสุทธิ: <span class="mono">฿${fmt(total*num(state.factorF))}</span><br><br>Factor F คือตัวคูณรวมค่าดำเนินการ กำไร และภาษี โดยทั่วไปงานราชการอยู่ราว 1.2–1.4 ครับ`;
+  }
+  // help / default
+  if(s.match(/ช่วย|ทำอะไร|help|สวัสดี|hi|hello/)){
+    return `ผมช่วยวิเคราะห์ BOQ ของคุณได้ครับ ลองถามเช่น:<ul><li>"สรุปงบประมาณ"</li><li>"หมวดไหนแพงที่สุด"</li><li>"สัดส่วนวัสดุกับค่าแรง"</li><li>"รายการที่แพงที่สุด"</li><li>"แนะนำการลดต้นทุน"</li></ul>`;
+  }
+  return `ผมยังไม่แน่ใจกับคำถามนี้ครับ 🤔 แต่ผมช่วยเรื่องเหล่านี้ได้:<ul><li>สรุปงบประมาณโครงการ</li><li>หมวดงานที่ใช้งบมากที่สุด</li><li>สัดส่วนวัสดุ vs ค่าแรง</li><li>รายการมูลค่าสูงสุด</li><li>คำแนะนำลดต้นทุน</li></ul>ลองแตะปุ่มลัดด้านล่างได้เลยครับ`;
+}
+
+/* ============================================================
+   SEED DATA (ตัวอย่าง เพื่อให้เห็นภาพ dashboard ทันที)
+   ============================================================ */
+function seedData(){
+  state={
+    projectName:'อาคารสำนักงาน 2 ชั้น (ตัวอย่าง)',
+    factorF:1.30,
+    items:[
+      {id:uid(),category:'งานโครงสร้าง',desc:'งานขุดดินฐานราก',unit:'ลบ.ม.',qty:120,matPrice:0,laborPrice:180},
+      {id:uid(),category:'งานโครงสร้าง',desc:"คอนกรีตโครงสร้าง fc' 240",unit:'ลบ.ม.',qty:85,matPrice:2350,laborPrice:450},
+      {id:uid(),category:'งานโครงสร้าง',desc:'เหล็กเสริม SD40',unit:'ตัน',qty:9.5,matPrice:26500,laborPrice:3800},
+      {id:uid(),category:'งานโครงสร้าง',desc:'ไม้แบบและค้ำยัน',unit:'ตร.ม.',qty:640,matPrice:180,laborPrice:145},
+      {id:uid(),category:'งานสถาปัตยกรรม',desc:'ผนังก่ออิฐมอญ ฉาบเรียบ 2 หน้า',unit:'ตร.ม.',qty:520,matPrice:285,laborPrice:220},
+      {id:uid(),category:'งานสถาปัตยกรรม',desc:'กระเบื้องพื้นแกรนิตโต้ 60x60',unit:'ตร.ม.',qty:310,matPrice:420,laborPrice:180},
+      {id:uid(),category:'งานสถาปัตยกรรม',desc:'ฝ้าเพดานยิปซัมโครงเคร่าอลูมิเนียม',unit:'ตร.ม.',qty:290,matPrice:210,laborPrice:120},
+      {id:uid(),category:'งานสถาปัตยกรรม',desc:'ประตู-หน้าต่างอลูมิเนียมพร้อมกระจก',unit:'ตร.ม.',qty:78,matPrice:2800,laborPrice:350},
+      {id:uid(),category:'งานสถาปัตยกรรม',desc:'งานสีภายใน-ภายนอก',unit:'ตร.ม.',qty:1040,matPrice:65,laborPrice:55},
+      {id:uid(),category:'งานระบบไฟฟ้า',desc:'ตู้ MDB พร้อมอุปกรณ์',unit:'ชุด',qty:1,matPrice:85000,laborPrice:12000},
+      {id:uid(),category:'งานระบบไฟฟ้า',desc:'เดินสายไฟและท่อร้อยสาย',unit:'จุด',qty:145,matPrice:480,laborPrice:280},
+      {id:uid(),category:'งานระบบไฟฟ้า',desc:'โคมไฟ LED panel',unit:'ชุด',qty:88,matPrice:850,laborPrice:120},
+      {id:uid(),category:'งานระบบสุขาภิบาล',desc:'สุขภัณฑ์พร้อมอุปกรณ์',unit:'ชุด',qty:12,matPrice:8500,laborPrice:1500},
+      {id:uid(),category:'งานระบบสุขาภิบาล',desc:'ท่อประปา PPR และท่อระบายน้ำ',unit:'จุด',qty:36,matPrice:650,laborPrice:420},
+      {id:uid(),category:'งานระบบปรับอากาศ',desc:'เครื่องปรับอากาศ Split type 24000 BTU',unit:'ชุด',qty:14,matPrice:22000,laborPrice:3500},
+      {id:uid(),category:'งานภายนอก/ภูมิทัศน์',desc:'ถนนคอนกรีตและลานจอดรถ',unit:'ตร.ม.',qty:420,matPrice:380,laborPrice:150},
+      {id:uid(),category:'งานภายนอก/ภูมิทัศน์',desc:'งานจัดสวนและปูหญ้า',unit:'ตร.ม.',qty:180,matPrice:120,laborPrice:90},
+    ]
+  };
+  save();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  if(!load()) seedData();
+  if(!state.factorF) state.factorF=1.30;
+  document.getElementById('projectName').value=state.projectName||'';
+  document.getElementById('factorF').value=state.factorF;
+  document.getElementById('projectName').addEventListener('input',e=>{ state.projectName=e.target.value; save(); });
+  refreshAll();
+  updatePreview();
+}
+init();
+</script>
+</body>
+</html>
