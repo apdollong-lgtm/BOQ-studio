@@ -630,12 +630,29 @@ let charts = {};
 const BACKEND = typeof google !== 'undefined' && google.script && google.script.run;
 let sheetMeta = { url:'', id:'', connected:false };
 let saveTimer = null;
-
+function hasVercelApi(){
+  try{ return !BACKEND && location.protocol !== 'file:'; }
+  catch(e){ return false; }
+}
 function api(fn){
   const args = Array.prototype.slice.call(arguments, 1);
-  return new Promise((resolve, reject)=>{
-    if(!BACKEND){ reject(new Error('NO_BACKEND')); return; }
-    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn].apply(null, args);
+  if(BACKEND){
+    return new Promise((resolve, reject)=>{
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn].apply(null, args);
+    });
+  }
+  if(!hasVercelApi()) return Promise.reject(new Error('NO_BACKEND'));
+  const action = fn === 'saveBoqState' ? 'save' : (fn === 'getSheetInfo' ? 'info' : 'bootstrap');
+  const payload = args[0] != null ? args[0] : {};
+  return fetch('/api/boq', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload })
+  }).then(async r=>{
+    const data = await r.json().catch(()=>({}));
+    if(!r.ok && data && data.ok === false) return data;
+    if(!r.ok) throw new Error(data.error || ('HTTP '+r.status));
+    return data;
   });
 }
 function setSheetStatus(msg, kind){
@@ -653,12 +670,12 @@ function openSheet(){
 function save(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   catch(e){ console.warn('localStorage unavailable', e); }
-  if(!BACKEND) return;
+  if(!BACKEND && !hasVercelApi()) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(syncToSheet, 700);
 }
 function syncToSheet(){
-  if(!BACKEND) return;
+  if(!BACKEND && !hasVercelApi()) return;
   setSheetStatus('กำลังบันทึก…');
   api('saveBoqState', {
     projectName: state.projectName || '',
@@ -1260,7 +1277,7 @@ function init(){
   document.getElementById('projectName').addEventListener('input',e=>{ state.projectName=e.target.value; save(); });
   refreshAll();
   updatePreview();
-  if(!BACKEND){
+  if(!BACKEND && !hasVercelApi()){
     if(!hadCache) seedData();
     setSheetStatus('โหมดไฟล์ท้องถิ่น', 'warn');
     refreshAll();

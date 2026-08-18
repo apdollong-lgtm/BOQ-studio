@@ -76,7 +76,12 @@ function run() {
   }
 }
 
-function doGet() {
+function doGet(e) {
+  e = e || { parameter: {} };
+  const p = e.parameter || {};
+  if (p.api || p.action) {
+    return json_(handleApi_(p.action || p.api, p));
+  }
   try {
     return HtmlService.createHtmlOutputFromFile('Index')
       .setTitle(APP_NAME + ' — ระบบจัดการบัญชีปริมาณงานก่อสร้าง')
@@ -90,6 +95,36 @@ function doGet() {
       '</pre></div>'
     );
   }
+}
+
+function doPost(e) {
+  let body = {};
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  } catch (err) {
+    return json_({ ok: false, error: 'invalid_json' });
+  }
+  const payload = body.payload != null ? body.payload : body;
+  return json_(handleApi_(body.action, payload));
+}
+
+function handleApi_(action, payload) {
+  action = String(action || '').toLowerCase();
+  if (action === 'bootstrap' || action === 'all' || action === 'get' || action === '1') {
+    return getBootstrapData();
+  }
+  if (action === 'save' || action === 'sync') {
+    const state = payload && payload.state ? payload.state : payload;
+    return saveBoqState(state || {});
+  }
+  if (action === 'info') return getSheetInfo();
+  return { ok: false, error: 'unknown_action' };
+}
+
+function json_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function getBootstrapData() {

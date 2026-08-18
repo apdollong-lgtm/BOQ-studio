@@ -95,6 +95,10 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);min-wi
   display:inline-flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap;
 }
 .btn-ghost-light:hover{background:rgba(255,255,255,.16)}
+.sheet-dot{width:8px;height:8px;border-radius:50%;background:#7f97ab;flex-shrink:0}
+.sheet-dot.ok{background:#5FD08A}
+.sheet-dot.warn{background:var(--amber)}
+.sheet-dot.err{background:#E07A70}
 
 /* ===== TABS ===== */
 .tabbar{background:var(--surface);border-bottom:1px solid var(--line)}
@@ -371,6 +375,10 @@ table.boq td.desc{font-weight:500;max-width:280px}
       <input id="projectName" type="text" placeholder="ตั้งชื่อโครงการ…" maxlength="60">
     </div>
     <div class="appbar-actions">
+      <button class="btn-ghost-light" id="sheetBtn" onclick="openSheet()" title="เปิด Google Sheet">
+        <span class="sheet-dot" id="sheetDot"></span>
+        <span id="sheetStatus">เชื่อมชีต…</span>
+      </button>
       <button class="btn-ghost-light" onclick="exportExcel()" title="ส่งออก Excel">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span>Excel</span>
@@ -618,10 +626,74 @@ let state = { projectName:'', factorF:1.30, items:[] };
 let editingId = null;
 let charts = {};
 
+/* ---------- Google Sheet bridge ---------- */
+const BACKEND = typeof google !== 'undefined' && google.script && google.script.run;
+let sheetMeta = { url:'', id:'', connected:false };
+let saveTimer = null;
+function hasVercelApi(){
+  try{ return !BACKEND && location.protocol !== 'file:'; }
+  catch(e){ return false; }
+}
+function api(fn){
+  const args = Array.prototype.slice.call(arguments, 1);
+  if(BACKEND){
+    return new Promise((resolve, reject)=>{
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn].apply(null, args);
+    });
+  }
+  if(!hasVercelApi()) return Promise.reject(new Error('NO_BACKEND'));
+  const action = fn === 'saveBoqState' ? 'save' : (fn === 'getSheetInfo' ? 'info' : 'bootstrap');
+  const payload = args[0] != null ? args[0] : {};
+  return fetch('/api/boq', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload })
+  }).then(async r=>{
+    const data = await r.json().catch(()=>({}));
+    if(!r.ok && data && data.ok === false) return data;
+    if(!r.ok) throw new Error(data.error || ('HTTP '+r.status));
+    return data;
+  });
+}
+function setSheetStatus(msg, kind){
+  const el = document.getElementById('sheetStatus');
+  const dot = document.getElementById('sheetDot');
+  if(el) el.textContent = msg;
+  if(dot){ dot.className = 'sheet-dot' + (kind ? ' '+kind : ''); }
+}
+function openSheet(){
+  if(sheetMeta.url){ window.open(sheetMeta.url, '_blank'); return; }
+  toast('ยังไม่ได้เชื่อม Google Sheet — เปิด Apps Script แล้วกด Run ฟังก์ชัน run','warn');
+}
+
 /* ---------- persistence ---------- */
 function save(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   catch(e){ console.warn('localStorage unavailable', e); }
+  if(!BACKEND && !hasVercelApi()) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(syncToSheet, 700);
+}
+function syncToSheet(){
+  if(!BACKEND && !hasVercelApi()) return;
+  setSheetStatus('กำลังบันทึก…');
+  api('saveBoqState', {
+    projectName: state.projectName || '',
+    factorF: num(state.factorF) || 1.3,
+    items: state.items || []
+  }).then(res=>{
+    if(res && res.ok){
+      sheetMeta.url = res.spreadsheetUrl || sheetMeta.url;
+      sheetMeta.id = res.spreadsheetId || sheetMeta.id;
+      sheetMeta.connected = true;
+      setSheetStatus('ซิงค์ชีตแล้ว', 'ok');
+    }else{
+      setSheetStatus(res && res.error ? String(res.error) : 'บันทึกไม่สำเร็จ', 'err');
+    }
+  }).catch(err=>{
+    setSheetStatus('บันทึกไม่สำเร็จ', 'err');
+    console.warn(err);
+  });
 }
 function load(){
   try{
@@ -629,6 +701,20 @@ function load(){
     if(raw){ state = JSON.parse(raw); return true; }
   }catch(e){ console.warn(e); }
   return false;
+}
+function applySheetState(data){
+  if(data && data.state){
+    state = data.state;
+    if(!state.factorF) state.factorF = 1.30;
+    if(!Array.isArray(state.items)) state.items = [];
+  }
+  document.getElementById('projectName').value = state.projectName || '';
+  document.getElementById('factorF').value = state.factorF;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  sheetMeta.url = (data && data.spreadsheetUrl) || sheetMeta.url;
+  sheetMeta.id = (data && data.spreadsheetId) || sheetMeta.id;
+  sheetMeta.connected = !!(data && !data.needsSetup && data.spreadsheetId);
+  refreshAll();
 }
 
 /* ---------- helpers ---------- */
@@ -1184,13 +1270,36 @@ function seedData(){
    INIT
    ============================================================ */
 function init(){
-  if(!load()) seedData();
+  const hadCache = load();
   if(!state.factorF) state.factorF=1.30;
   document.getElementById('projectName').value=state.projectName||'';
   document.getElementById('factorF').value=state.factorF;
   document.getElementById('projectName').addEventListener('input',e=>{ state.projectName=e.target.value; save(); });
   refreshAll();
   updatePreview();
+  if(!BACKEND && !hasVercelApi()){
+    if(!hadCache) seedData();
+    setSheetStatus('โหมดไฟล์ท้องถิ่น', 'warn');
+    refreshAll();
+    return;
+  }
+  setSheetStatus('กำลังโหลดจากชีต…');
+  api('getBootstrapData').then(data=>{
+    if(data && data.needsSetup){
+      setSheetStatus('กด Run ใน Apps Script', 'warn');
+      toast('ยังไม่ได้สร้างชีต — เปิด Apps Script แล้วกด Run ฟังก์ชัน run','warn');
+      if(!state.items.length) seedData();
+      refreshAll();
+      return;
+    }
+    applySheetState(data);
+    setSheetStatus('เชื่อมชีตแล้ว', 'ok');
+  }).catch(err=>{
+    setSheetStatus('เชื่อมชีตไม่สำเร็จ', 'err');
+    if(!state.items.length) seedData();
+    refreshAll();
+    toast('โหลดจากชีตไม่สำเร็จ: '+(err && err.message ? err.message : err),'err');
+  });
 }
 init();
 </script>
